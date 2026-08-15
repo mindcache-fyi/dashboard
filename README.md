@@ -14,7 +14,8 @@ and manage the knowledge entries ("mindcaches") stored on your
 ## Requirements
 
 A running MindCache server (defaults to `http://localhost:9000`, configurable
-in the dashboard UI).
+in the dashboard UI or via the `server` query parameter, e.g.
+`http://localhost:8000/?server=http://127.0.0.1:9000`).
 
 ## Development
 

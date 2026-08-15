@@ -13,6 +13,19 @@ export interface GetResponse {
 const STORAGE_KEY = 'mindcache_fyi_server_url';
 const DEFAULT_URL = 'http://localhost:9000';
 
+// Allow the server URL to be seeded via a query parameter, e.g. when the
+// dashboard is opened from a desktop app served on a non-default port:
+// http://127.0.0.1:8000/?server=http://127.0.0.1:9000
+(function initServerParam(): void {
+	const params = new URLSearchParams(window.location.search);
+	const fromParam = params.get('server');
+	if (!fromParam) return;
+	localStorage.setItem(STORAGE_KEY, fromParam.replace(/\/+$/, ''));
+	params.delete('server');
+	const qs = params.toString();
+	window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
+})();
+
 export function getServerUrl(): string {
 	return localStorage.getItem(STORAGE_KEY) || DEFAULT_URL;
 }
