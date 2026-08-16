@@ -13,10 +13,16 @@ export interface GetResponse {
 const STORAGE_KEY = 'mindcache_fyi_server_url';
 const DEFAULT_URL = 'http://localhost:9000';
 
-// Allow the server URL to be seeded via a query parameter, e.g. when the
-// dashboard is opened from a desktop app served on a non-default port:
-// http://127.0.0.1:8000/?server=http://127.0.0.1:9000
+// Desktop mode: when built for the desktop app (VITE_DESKTOP_MODE=true), the
+// dashboard is served by the server itself, so the page origin is the server
+// URL. This also works behind a tunnel with a random hostname. In desktop
+// mode, the server settings UI is hidden.
+export const DESKTOP_MODE = import.meta.env.VITE_DESKTOP_MODE === 'true';
+
+// Allow the server URL to be seeded via a query parameter (only in
+// non-desktop mode), e.g. http://localhost:8000/?server=http://127.0.0.1:9000
 (function initServerParam(): void {
+	if (DESKTOP_MODE) return;
 	const params = new URLSearchParams(window.location.search);
 	const fromParam = params.get('server');
 	if (!fromParam) return;
@@ -27,6 +33,11 @@ const DEFAULT_URL = 'http://localhost:9000';
 })();
 
 export function getServerUrl(): string {
+	if (DESKTOP_MODE) {
+		// In desktop mode, the server serves this SPA, so origin is the server.
+		const origin = window.location.origin.replace(/\/+$/, '');
+		return origin || DEFAULT_URL;
+	}
 	return localStorage.getItem(STORAGE_KEY) || DEFAULT_URL;
 }
 

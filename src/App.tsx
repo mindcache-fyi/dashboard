@@ -9,6 +9,7 @@ import {
 	getServerUrl,
 	setServerUrl,
 	testConnection,
+	DESKTOP_MODE,
 } from './client';
 import type { Mindcache, GetResponse } from './client';
 
@@ -241,13 +242,15 @@ export function App() {
 			>
 				<div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
 					<h1 className="text-sm font-semibold">Mindcache FYI</h1>
-					<button
-						className="rounded p-1 text-xs text-zinc-400 hover:text-zinc-700"
-						onClick={() => { setNewUrl(serverUrl); setError(''); setShowSettings(true); }}
-						title="Settings"
-					>
-						⚙
-					</button>
+					{!DESKTOP_MODE && (
+						<button
+							className="rounded p-1 text-xs text-zinc-400 hover:text-zinc-700"
+							onClick={() => { setNewUrl(serverUrl); setError(''); setShowSettings(true); }}
+							title="Settings"
+						>
+							⚙
+						</button>
+					)}
 				</div>
 
 					{/* Search */}

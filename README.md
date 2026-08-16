@@ -24,8 +24,21 @@ pnpm 11+.
 
 ```bash
 pnpm install
-pnpm dev          # dev server at http://localhost:8000
+pnpm dev    # http://localhost:8000
 ```
+
+## Desktop Mode
+
+When embedded in the desktop app, build with `VITE_DESKTOP_MODE=true`:
+
+```bash
+VITE_DESKTOP_MODE=true pnpm build
+```
+
+In desktop mode, the dashboard infers the server URL from `window.location.origin`
+(since the server itself serves the SPA) and hides the server settings UI. This
+also works behind a tunnel with a random hostname. The desktop app's Makefile
+passes this flag automatically when building the embedded dashboard.
 
 ```bash
 pnpm typecheck    # type check
