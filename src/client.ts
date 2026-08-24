@@ -10,6 +10,19 @@ export interface GetResponse {
 	mainContent: string;
 }
 
+export interface SearchResult {
+	mindcache: Mindcache;
+	matchedIn: string[];
+	// Text window around the first content match; matches are wrapped in
+	// \x01/\x02 marker characters for highlighting.
+	snippet: string;
+	score: number;
+}
+
+export interface SearchResponse {
+	results: SearchResult[];
+}
+
 const STORAGE_KEY = 'mindcache_fyi_server_url';
 const DEFAULT_URL = 'http://localhost:9000';
 
@@ -56,6 +69,16 @@ export async function fetchMindcacheContent(id: string): Promise<GetResponse> {
 	const res = await fetch(`${getServerUrl()}/v1/api/get/${id}`);
 	if (!res.ok) throw new Error(`Get failed: ${res.status}`);
 	return res.json();
+}
+
+export async function searchMindcaches(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
+	const res = await fetch(
+		`${getServerUrl()}/v1/api/search?q=${encodeURIComponent(query)}&limit=50`,
+		{ signal },
+	);
+	if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+	const data = (await res.json()) as SearchResponse;
+	return data.results ?? [];
 }
 
 export async function deleteMindcache(id: string): Promise<void> {

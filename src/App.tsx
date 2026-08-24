@@ -6,12 +6,32 @@ import {
 	fetchMindcaches,
 	fetchMindcacheContent,
 	deleteMindcache,
+	searchMindcaches,
 	getServerUrl,
 	setServerUrl,
 	testConnection,
 	DESKTOP_MODE,
 } from './client';
-import type { Mindcache, GetResponse } from './client';
+import type { Mindcache, GetResponse, SearchResult } from './client';
+
+// Highlighted renders a search snippet, turning the \x01/\x02 marker pair
+// emitted by the server into highlighted spans.
+function Highlighted({ text }: { text: string }) {
+	const parts = text.split(/[\x01\x02]/);
+	return (
+		<>
+			{parts.map((part, i) =>
+				i % 2 === 1 ? (
+					<mark key={i} className="rounded-sm bg-yellow-100 px-0.5 text-zinc-900">
+						{part}
+					</mark>
+				) : (
+					<span key={i}>{part}</span>
+				),
+			)}
+		</>
+	);
+}
 
 
 const MARKDOWN_COMPONENTS: Components = {
@@ -100,9 +120,41 @@ export function App() {
 	const sidebarRef = useRef<HTMLDivElement>(null);
 	const draggingRef = useRef(false);
 	const [searchQuery, setSearchQuery] = useState('');
+	const [contentMatches, setContentMatches] = useState<SearchResult[]>([]);
+	const [searching, setSearching] = useState(false);
 	const filteredMindcaches = mindcaches.filter((m) =>
 		m.brief.toLowerCase().includes(searchQuery.toLowerCase()),
 	);
+
+	// Debounced server-side full-text search. Brief matches are already shown
+	// instantly via client-side filtering; this adds content-only hits.
+	// Previous matches stay visible until the new response arrives.
+	useEffect(() => {
+		const q = searchQuery.trim();
+		if (!q) {
+			setContentMatches([]);
+			setSearching(false);
+			return;
+		}
+		const controller = new AbortController();
+		const timer = setTimeout(() => {
+			setSearching(true);
+			searchMindcaches(q, controller.signal)
+				.then((results) => {
+					if (!controller.signal.aborted) setContentMatches(results);
+				})
+				.catch(() => {
+					if (!controller.signal.aborted) setContentMatches([]);
+				})
+				.finally(() => {
+					setSearching(false);
+				});
+		}, 250);
+		return () => {
+			controller.abort();
+			clearTimeout(timer);
+		};
+	}, [searchQuery]);
 
 	const loadList = useCallback(async () => {
 		setLoadingList(true);
@@ -162,6 +214,7 @@ export function App() {
 		try {
 			await deleteMindcache(id);
 			setMindcaches((prev) => prev.filter((m) => m.id !== id));
+			setContentMatches((prev) => prev.filter((r) => r.mindcache.id !== id));
 			if (selected === id) {
 				setSelected(null);
 				setContent(null);
@@ -261,6 +314,9 @@ export function App() {
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
 						/>
+						{searching && (
+							<div className="mr-1 h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-950" />
+						)}
 						{searchQuery && (
 							<button
 								className="shrink-0 rounded px-2 text-xs text-zinc-400 hover:text-zinc-700"
@@ -298,14 +354,20 @@ export function App() {
 						</p>
 					)}
 
-					{!loadingList && !error && mindcaches.length > 0 && searchQuery && filteredMindcaches.length === 0 && (
+					{!loadingList && !error && mindcaches.length > 0 && searchQuery &&
+						filteredMindcaches.length === 0 && contentMatches.length === 0 && (
 						<p className="px-4 py-6 text-xs text-zinc-400 text-center">
-							No results.
+							{searching ? 'Searching…' : 'No results.'}
 						</p>
 					)}
 
 					{!loadingList &&
-						filteredMindcaches.map((mc) => (
+						[
+							...filteredMindcaches.map((mc) => ({ mc, snippet: '' })),
+							...contentMatches
+								.filter((r) => !filteredMindcaches.some((m) => m.id === r.mindcache.id))
+								.map((r) => ({ mc: r.mindcache, snippet: r.snippet })),
+						].map(({ mc, snippet }) => (
 							<div
 								key={mc.id}
 								className={`group cursor-pointer border-b border-zinc-100 px-4 py-3 hover:bg-zinc-50 ${
@@ -330,6 +392,11 @@ export function App() {
 								<p className="mt-1 text-[10px] text-zinc-400">
 									{new Date(mc.updatedAt).toLocaleDateString()} · {mc.sourceUrls.length} source(s)
 								</p>
+								{snippet && (
+									<p className="mt-1.5 line-clamp-2 text-[11px] leading-4 text-zinc-500">
+										<Highlighted text={snippet} />
+									</p>
+								)}
 							</div>
 						))}
 				</div>
