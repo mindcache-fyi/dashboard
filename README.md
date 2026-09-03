@@ -1,15 +1,35 @@
 # MindCache FYI — Dashboard
 
-The web dashboard for [MindCache FYI](https://mindcache.fyi). Browse, read,
-and manage the knowledge entries ("mindcaches") stored on your
+[![CI](https://github.com/mindcache-fyi/dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/mindcache-fyi/dashboard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+The web dashboard for [MindCache FYI](https://mindcache.fyi). A calm place to
+browse, read, and manage the knowledge entries ("mindcaches") stored on your
 [MindCache server](https://github.com/mindcache-fyi/server).
+
+MindCache is designed around *recall during active work*: the value of a
+capture shows up later, when the context becomes useful again. The dashboard
+is where you revisit what you've saved — browse by topic when you resume a
+task, instead of rebuilding context from scratch.
 
 ## Features
 
-- List all mindcaches with briefs, source URLs, and timestamps
-- Read full mindcache content rendered as Markdown
-- Delete entries you no longer need
-- Configure and test the server connection from the UI
+- **Browse your mindcaches** — each note shows its brief and when it was last
+  updated, so your most active knowledge is easy to spot
+- **Read full content** — open a mindcache to read the knowledge entries
+  distilled from your captures, together with the source conversations they
+  came from, rendered as Markdown
+- **Manage notes** — delete entries you no longer need and keep your
+  knowledge base tidy as it grows
+- **Server connection** — configure and test the server URL from the UI
+
+## How it fits
+
+The dashboard is a static SPA that talks to the server's REST API. Run this
+repo yourself, or open the hosted version at
+[dashboard.mindcache.fyi](https://dashboard.mindcache.fyi/) in any browser
+and point it at your server. The dashboard never stores your data — it's a
+view over your server.
 
 ## Requirements
 
@@ -25,22 +45,7 @@ pnpm 11+.
 ```bash
 pnpm install
 pnpm dev    # http://localhost:8000
-```
 
-## Desktop Mode
-
-When embedded in the desktop app, build with `VITE_DESKTOP_MODE=true`:
-
-```bash
-VITE_DESKTOP_MODE=true pnpm build
-```
-
-In desktop mode, the dashboard infers the server URL from `window.location.origin`
-(since the server itself serves the SPA) and hides the server settings UI. This
-also works behind a tunnel with a random hostname. The desktop app's Makefile
-passes this flag automatically when building the embedded dashboard.
-
-```bash
 pnpm typecheck    # type check
 pnpm build        # production build (see dist/)
 ```
